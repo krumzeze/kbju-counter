@@ -13,7 +13,7 @@ RUN wget -qO- "https://github.com/yuhonas/free-exercise-db/archive/${FREE_EXERCI
 
 FROM nginxinc/nginx-unprivileged:1.30-alpine AS runtime
 USER root
-RUN apk upgrade --no-cache
+RUN apk upgrade --no-cache -X "https://nginx.org/packages/alpine/v$(cut -d. -f1,2 /etc/alpine-release)/main"
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=exercise-images /exercise-img /usr/share/nginx/html/exercise-img
 COPY --from=build /app/dist /usr/share/nginx/html
