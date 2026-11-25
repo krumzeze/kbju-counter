@@ -3,3 +3,6 @@ host: belok.hamdcreative.com
 config:
   BOT_USERNAME: "kbjubelokbot"
   ADMIN_ID: "524698780"
+
+image:
+  tag: "24e376ae27b3adc2f04fc51e077ecb6fe66a8daa"
