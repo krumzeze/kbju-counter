@@ -92,9 +92,10 @@ export function Assistant() {
   const { chats, messages_left, daily_messages, has_access } = list.data;
   const current = chats.find((c) => c.id === chatId);
   const trimmed = text.trim();
-  const canSend = has_access && messages_left > 0 && trimmed.length > 0 && !busy;
+  const outOfMessages = messages_left === 0;
+  const canSend = has_access && !outOfMessages && trimmed.length > 0 && !busy;
   const submit = (value: string) => {
-    if (value.trim() && has_access && messages_left > 0 && !busy) send.mutate(value.trim());
+    if (value.trim() && has_access && !outOfMessages && !busy) send.mutate(value.trim());
   };
   const pickPhoto = (mode: PhotoMode) => {
     setPhotoMode(mode);
@@ -185,7 +186,7 @@ export function Assistant() {
             <button
               type="button"
               className="icon-btn"
-              disabled={busy || messages_left === 0}
+              disabled={busy || outOfMessages}
               onClick={() => setPhotoMenu(!photoMenu)}
               aria-expanded={photoMenu}
               aria-label={tr("Отправить фото", "Send a photo")}
@@ -223,11 +224,11 @@ export function Assistant() {
             maxLength={MAX_CHARS}
             value={text}
             placeholder={
-              messages_left > 0
+              !outOfMessages
                 ? tr("Спроси что-нибудь…", "Ask anything…")
                 : tr("На сегодня сообщения закончились", "No messages left today")
             }
-            disabled={messages_left === 0}
+            disabled={outOfMessages}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
@@ -240,12 +241,14 @@ export function Assistant() {
           <button className="btn btn-primary send" disabled={!canSend} aria-label={tr("Отправить", "Send")}>
             <Icon name="chevron" size={22} />
           </button>
-          <p className="muted small assistant-left">
-            {tr(
-              `Осталось ${messages_left} из ${daily_messages} сообщений на сегодня`,
-              `${messages_left} of ${daily_messages} messages left today`,
-            )}
-          </p>
+          {messages_left !== null && (
+            <p className="muted small assistant-left">
+              {tr(
+                `Осталось ${messages_left} из ${daily_messages} сообщений на сегодня`,
+                `${messages_left} of ${daily_messages} messages left today`,
+              )}
+            </p>
+          )}
         </form>
       ) : (
         <Link to="/premium" className="card premium-note">

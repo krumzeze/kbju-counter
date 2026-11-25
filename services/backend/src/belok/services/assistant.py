@@ -11,7 +11,7 @@ from belok.config import Settings
 from belok.db.models import AiChat, AiMessage, LlmUsage, Meal, MealItem, User
 from belok.i18n import Language
 from belok.llm.assistant import Assistant, AssistantError, PhotoMode, Reply
-from belok.services.access import AccessStatus, access_status
+from belok.services.access import AccessStatus, access_status, is_unlimited
 from belok.services.notify import notify_admins
 from belok.services.repo import ASSISTANT_KINDS, CHAT_KIND, FRIDGE_KIND, MENU_KIND
 from belok.services.snapshot import snapshot
@@ -38,7 +38,9 @@ class AssistantLimit(Exception):
         self.code = code
 
 
-def daily_messages(user: User, settings: Settings) -> int:
+def daily_messages(user: User, settings: Settings) -> int | None:
+    if is_unlimited(user):
+        return None
     if user.daily_limit is not None:
         return user.daily_limit
     if access_status(user, utcnow()) == AccessStatus.TRIAL:
@@ -59,9 +61,12 @@ async def _used_today(session: AsyncSession, user: User, kinds: tuple[str, ...])
     )
 
 
-async def messages_left(session: AsyncSession, user: User, settings: Settings) -> int:
+async def messages_left(session: AsyncSession, user: User, settings: Settings) -> int | None:
+    limit = daily_messages(user, settings)
+    if limit is None:
+        return None
     used = await _used_today(session, user, SENT_KINDS)
-    return max(0, daily_messages(user, settings) - used)
+    return max(0, limit - used)
 
 
 async def spent_today(session: AsyncSession) -> float:
@@ -77,6 +82,8 @@ async def spent_today(session: AsyncSession) -> float:
 async def check_limits(session: AsyncSession, user: User, settings: Settings) -> None:
     if access_status(user, utcnow()) == AccessStatus.EXPIRED:
         raise AssistantLimit("premium_required")
+    if is_unlimited(user):
+        return
     if await messages_left(session, user, settings) == 0:
         raise AssistantLimit("daily_limit")
     recent = await session.scalar(
@@ -192,7 +199,10 @@ async def send_photo(
 ) -> AiMessage:
     """Ask what to order from a menu or cook from a fridge photo; the photo is not kept."""
     await check_limits(session, user, settings)
-    if await _used_today(session, user, (MENU_KIND, FRIDGE_KIND)) >= PHOTOS_PER_DAY:
+    if (
+        not is_unlimited(user)
+        and await _used_today(session, user, (MENU_KIND, FRIDGE_KIND)) >= PHOTOS_PER_DAY
+    ):
         raise AssistantLimit("photo_limit")
     lang = user.language or Language.RU
     data = await snapshot(session, user, local_today(user.timezone))
