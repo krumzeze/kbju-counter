@@ -11,3 +11,6 @@ redis:
   resources:
     requests: { cpu: 10m, memory: 16Mi }
     limits: { memory: 64Mi }
+
+image:
+  tag: "24e376ae27b3adc2f04fc51e077ecb6fe66a8daa"
