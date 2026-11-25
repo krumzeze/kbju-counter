@@ -7,7 +7,8 @@ from aiogram.methods import SendMessage
 from sqlalchemy import select, update
 
 from belok.db.models import Broadcast, Payment, User
-from belok.services import broadcasts
+from belok.services import assistant as assistant_service
+from belok.services import broadcasts, support
 from belok.services.referrals import reward_for_payment
 from belok.timeutil import utcnow
 from tests.conftest import login, onboarded
@@ -210,6 +211,23 @@ async def test_daily_limit_override(client):
     first = await client.post("/api/meals/text", json={"text": "гречка"}, headers=user)
     second = await client.post("/api/meals/text", json={"text": "гречка"}, headers=user)
     assert (first.status_code, second.status_code) == (201, 429)
+
+
+async def test_lifetime_access_lifts_all_limits(client, settings, assistant, monkeypatch):
+    admin, user = await admin_and_user(client)
+    await client.patch(
+        f"/api/admin/users/{USER}", json={"lifetime_access": True, "daily_limit": 1}, headers=admin
+    )
+    settings.assistant_daily_budget_usd = 0
+    monkeypatch.setattr(support, "DAILY_LIMIT", 1)
+    monkeypatch.setattr(assistant_service, "PER_MINUTE", 1)
+    for _ in range(2):
+        meal = await client.post("/api/meals/text", json={"text": "гречка"}, headers=user)
+        chat = await client.post("/api/assistant/chats", json={"text": "привет"}, headers=user)
+        help_ = await client.post("/api/support", json={"text": "вопрос"}, headers=user)
+        assert (meal.status_code, chat.status_code, help_.status_code) == (201, 201, 201)
+    assert chat.json()["messages_left"] is None
+    assert (await client.get("/api/me", headers=user)).json()["analyses_left"] is None
 
 
 async def test_message_and_delete_user(client, bot):

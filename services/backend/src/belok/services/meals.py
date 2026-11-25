@@ -10,7 +10,7 @@ from belok.config import Settings
 from belok.db.models import LlmUsage, Meal, MealItem, PhotoEval, User
 from belok.images import BadImage
 from belok.llm.analyzer import AnalysisError, AnalysisResult, FoodAnalysis, FoodItem
-from belok.services.access import has_access
+from belok.services.access import has_access, is_unlimited
 from belok.services.photos import PhotoStore, StorageError, eval_key, make_thumbnail, meal_key
 from belok.services.repo import CLARIFY_KIND, analyses_on
 from belok.timeutil import local_today, utcnow
@@ -27,7 +27,9 @@ class DailyLimitReached(Exception):
         self.premium = premium
 
 
-def analysis_limit(user: User, settings: Settings) -> int:
+def analysis_limit(user: User, settings: Settings) -> int | None:
+    if is_unlimited(user):
+        return None
     if user.daily_limit is not None:
         return user.daily_limit
     if has_access(user, utcnow()):
@@ -35,9 +37,12 @@ def analysis_limit(user: User, settings: Settings) -> int:
     return settings.free_daily_analyses
 
 
-async def analyses_left(session: AsyncSession, user: User, settings: Settings) -> int:
+async def analyses_left(session: AsyncSession, user: User, settings: Settings) -> int | None:
+    limit = analysis_limit(user, settings)
+    if limit is None:
+        return None
     used = await analyses_on(session, user.id, local_today(user.timezone))
-    return max(0, analysis_limit(user, settings) - used)
+    return max(0, limit - used)
 
 
 async def ensure_within_limit(session: AsyncSession, user: User, settings: Settings) -> None:

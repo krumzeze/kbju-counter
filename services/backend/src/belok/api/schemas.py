@@ -123,7 +123,7 @@ class MeOut(BaseModel):
     adaptive: AdaptiveOut | None
     base_target: MacrosOut | None
     features: dict[str, bool]
-    analyses_left: int
+    analyses_left: int | None
     free_history_days: int
     tour_seen: list[str]
 

@@ -26,6 +26,11 @@ def has_access(user: User, now: datetime) -> bool:
     return access_status(user, now) != AccessStatus.EXPIRED
 
 
+def is_unlimited(user: User) -> bool:
+    """Admin-granted forever access also lifts every usage limit."""
+    return bool(user.lifetime_access)
+
+
 def access_until(user: User) -> datetime:
     if user.subscription_until is None:
         return user.trial_ends_at

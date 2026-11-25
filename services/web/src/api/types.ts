@@ -119,7 +119,7 @@ export interface Me {
   base_target: Macros | null;
   features: Record<FeatureKey, boolean>;
   tour_seen: string[];
-  analyses_left: number;
+  analyses_left: number | null;
   free_history_days: number;
 }
 
@@ -669,14 +669,14 @@ export interface AiChatDetail extends AiChat {
 
 export interface AiChatList {
   chats: AiChat[];
-  messages_left: number;
-  daily_messages: number;
+  messages_left: number | null;
+  daily_messages: number | null;
   has_access: boolean;
 }
 
 export interface AiReply {
   chat: AiChatDetail;
-  messages_left: number;
+  messages_left: number | null;
 }
 
 export interface RecipeSuggestion extends RecipeCard {

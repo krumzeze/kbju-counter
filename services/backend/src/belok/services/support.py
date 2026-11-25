@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from belok.bot.texts import t
 from belok.db.models import Payment, SupportMessage, SupportRelay, User
 from belok.i18n import Language
+from belok.services.access import is_unlimited
 from belok.services.payments import format_amount
 from belok.timeutil import utcnow
 
@@ -24,10 +25,7 @@ class TooManyMessages(Exception):
     pass
 
 
-async def submit(
-    session: AsyncSession, bot: Bot, user: User, text: str, source: str
-) -> SupportMessage:
-    """Stores a user's message and relays it to every admin. Commits."""
+async def _check_daily_limit(session: AsyncSession, user: User) -> None:
     since = utcnow() - timedelta(days=1)
     sent_today = await session.scalar(
         select(func.count())
@@ -40,6 +38,14 @@ async def submit(
     )
     if sent_today >= DAILY_LIMIT:
         raise TooManyMessages
+
+
+async def submit(
+    session: AsyncSession, bot: Bot, user: User, text: str, source: str
+) -> SupportMessage:
+    """Stores a user's message and relays it to every admin. Commits."""
+    if not is_unlimited(user):
+        await _check_daily_limit(session, user)
 
     message = SupportMessage(user_id=user.id, from_admin=False, source=source, text=text[:MAX_TEXT])
     session.add(message)

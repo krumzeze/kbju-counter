@@ -27,8 +27,8 @@ class AiChatOut(BaseModel):
 
 class AiChatListOut(BaseModel):
     chats: list[AiChatOut]
-    messages_left: int
-    daily_messages: int
+    messages_left: int | None
+    daily_messages: int | None
     has_access: bool
 
 
@@ -38,7 +38,7 @@ class AiChatDetailOut(AiChatOut):
 
 class AiReplyOut(BaseModel):
     chat: AiChatDetailOut
-    messages_left: int
+    messages_left: int | None
 
 
 class AiMessageIn(BaseModel):

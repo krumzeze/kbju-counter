@@ -167,7 +167,7 @@ export function AddMeal({ me }: { me: Me }) {
       {(mode === "photo" || mode === "text") && (
         <>
           {analyze.isError && <p className="error">{errorMessage(analyze.error)}</p>}
-          {!me.has_access && me.analyses_left > 0 && (
+          {!me.has_access && !!me.analyses_left && (
             <p className="muted small center">
               {tr(
                 `Бесплатных распознаваний сегодня: ${me.analyses_left}`,
